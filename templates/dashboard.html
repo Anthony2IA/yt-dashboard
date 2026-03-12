@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTube Interest Dashboard</title>
+<script src="/static/chart.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --text: #e4e4e7;
+    --text2: #a1a1aa;
+    --accent: #6366f1;
+    --accent2: #818cf8;
+    --green: #10b981;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+  /* Nav */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(10, 10, 15, 0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 0;
+  }
+  nav .inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  nav .logo {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+  nav .logo span { color: var(--accent); }
+  nav a {
+    font-size: 13px;
+    color: var(--text2);
+    text-decoration: none;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+  nav a:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Hero */
+  .hero {
+    text-align: center;
+    padding: 80px 0 60px;
+  }
+  .hero h1 {
+    font-size: 52px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #fff 0%, #6366f1 50%, #ec4899 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero .sub {
+    font-size: 18px;
+    color: var(--text2);
+    margin-bottom: 40px;
+  }
+  .stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 48px;
+    flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+  .stat-value {
+    font-size: 36px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .stat-label {
+    font-size: 13px;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Section */
+  section { padding: 60px 0; }
+  .section-title {
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    color: #fff;
+  }
+  .section-sub {
+    font-size: 15px;
+    color: var(--text2);
+    margin-bottom: 32px;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 24px;
+  }
+  .card h3 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    color: #fff;
+  }
+  .chart-wrap { position: relative; height: 400px; }
+  .chart-wrap.tall { height: 500px; }
+
+  /* Grid */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  /* Top channels table */
+  .ch-table { width: 100%; border-collapse: collapse; }
+  .ch-table th {
+    text-align: left;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text2);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ch-table td {
+    padding: 10px 12px;
+    font-size: 14px;
+    border-bottom: 1px solid rgba(42, 42, 58, 0.4);
+  }
+  .ch-table tr:hover td { background: rgba(99, 102, 241, 0.05); }
+  .cat-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* Reclassify */
+  .reclass-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .reclass-select:focus { border-color: var(--accent); outline: none; }
+
+  /* Year tabs */
+  .year-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .year-tab {
+    padding: 8px 18px;
+    border-radius: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .year-tab:hover { border-color: var(--accent); color: var(--accent); }
+  .year-tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .year-panel { display: none; }
+  .year-panel.active { display: block; }
+
+  /* Heatmap */
+  .heatmap-grid {
+    display: grid;
+    grid-template-columns: 40px repeat(24, 1fr);
+    gap: 2px;
+  }
+  .heatmap-cell {
+    aspect-ratio: 1;
+    border-radius: 3px;
+    min-height: 16px;
+  }
+  .heatmap-label {
+    font-size: 11px;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+  }
+  .heatmap-header {
+    font-size: 10px;
+    color: var(--text2);
+    text-align: center;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--green);
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 100;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="inner">
+    <div class="logo">YouTube <span>Interest</span> Dashboard</div>
+    <a href="/">Nouvel import</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container">
+    <h1>Ton evolution YouTube</h1>
+    <p class="sub">{{ year_range }} &middot; {{ total_videos | int }} videos analysees</p>
+    <div class="stats-row">
+      <div class="stat">
+        <div class="stat-value">{{ total_videos | int }}</div>
+        <div class="stat-label">Videos</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">{{ total_channels | int }}</div>
+        <div class="stat-label">Chaines</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">{{ years | length }}</div>
+        <div class="stat-label">Annees</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EVOLUTION CHART -->
+<section>
+  <div class="container">
+    <h2 class="section-title">Evolution par categorie</h2>
+    <p class="section-sub">Proportions trimestrielles de ton visionnage</p>
+
+    <div class="card">
+      <h3>Repartition (%) par trimestre</h3>
+      <div class="chart-wrap tall">
+        <canvas id="stackedChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Volume absolu par trimestre</h3>
+      <div class="chart-wrap">
+        <canvas id="volumeChart"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HEATMAP -->
+<section>
+  <div class="container">
+    <h2 class="section-title">Quand tu regardes</h2>
+    <p class="section-sub">Heatmap jour x heure</p>
+    <div class="card">
+      <div id="heatmapContainer"></div>
+    </div>
+  </div>
+</section>
+
+<!-- TOP CHANNELS PER YEAR -->
+<section>
+  <div class="container">
+    <h2 class="section-title">Top chaines par annee</h2>
+    <p class="section-sub">Clique sur une annee — tu peux reclassifier une chaine directement</p>
+
+    <div class="year-tabs" id="yearTabs"></div>
+    <div id="yearPanels"></div>
+  </div>
+</section>
+
+<!-- TOP GLOBAL -->
+<section>
+  <div class="container">
+    <h2 class="section-title">Top 20 chaines globales</h2>
+    <p class="section-sub">Toutes annees confondues</p>
+    <div class="card">
+      <table class="ch-table">
+        <thead>
+          <tr><th>#</th><th>Chaine</th><th>Categorie</th><th>Videos</th><th>Corriger</th></tr>
+        </thead>
+        <tbody>
+          {% for ch, count, cat in top_global %}
+          <tr>
+            <td style="color:var(--text2)">{{ loop.index }}</td>
+            <td style="font-weight:600">{{ ch }}</td>
+            <td><span class="cat-badge" data-cat="{{ cat }}">{{ cat }}</span></td>
+            <td>{{ count }}</td>
+            <td>
+              <select class="reclass-select" data-channel="{{ ch }}" onchange="reclassify(this)">
+                <option value="">—</option>
+                {% for c in ['Divertissement','Science','Tech','Gaming','Education','Musique','Actualites','Finance','Culture & Societe','Sport','Lifestyle'] %}
+                <option value="{{ c }}" {{ 'selected' if c == cat else '' }}>{{ c }}</option>
+                {% endfor %}
+              </select>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON -->
+<section>
+  <div class="container">
+    <h2 class="section-title">Avant / Apres</h2>
+    <p class="section-sub">Evolution de ton profil au fil des annees</p>
+    <div class="grid-2" id="doughnutContainer"></div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────
+const quarterlyData = {{ data | safe }};
+const yearlySummary = {{ yearly | safe }};
+const topChannels = {{ top_channels | safe }};
+const hourlyData = {{ hourly | safe }};
+const CATEGORIES = {{ categories | safe }};
+const COLORS = {{ colors | safe }};
+const years = {{ years | safe }};
+
+// ─── UTILS ───────────────────────────────────────────
+function getColor(cat) { return COLORS[cat] || '#6b7280'; }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ─── RECLASSIFY ──────────────────────────────────────
+function reclassify(el) {
+  const channel = el.dataset.channel;
+  const category = el.value;
+  if (!category) return;
+
+  fetch('/api/reclassify', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({channel, category})
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.ok) {
+      showToast(channel + ' → ' + category + ' ✓');
+      // Update badge color
+      const row = el.closest('tr');
+      if (row) {
+        const badge = row.querySelector('.cat-badge');
+        if (badge) {
+          badge.textContent = category;
+          badge.dataset.cat = category;
+          badge.style.background = getColor(category) + '22';
+          badge.style.color = getColor(category);
+        }
+      }
+    }
+  });
+}
+
+// ─── STACKED AREA (%) ────────────────────────────────
+try {
+  const periods = [...new Set(quarterlyData.map(d => d.yr + ' Q' + d.qtr))];
+  const cats = CATEGORIES.filter(c => c !== 'Pub/Marque');
+
+  // Compute totals per period
+  const totals = {};
+  quarterlyData.forEach(d => {
+    const k = d.yr + ' Q' + d.qtr;
+    totals[k] = (totals[k] || 0) + d.videos;
+  });
+
+  const datasets = cats.map(cat => ({
+    label: cat,
+    data: periods.map(p => {
+      const match = quarterlyData.find(d => (d.yr + ' Q' + d.qtr) === p && d.category === cat);
+      return match ? Math.round(match.videos / totals[p] * 100 * 10) / 10 : 0;
+    }),
+    backgroundColor: getColor(cat) + 'cc',
+    borderColor: getColor(cat),
+    borderWidth: 1,
+    fill: true,
+  }));
+
+  new Chart(document.getElementById('stackedChart'), {
+    type: 'line',
+    data: { labels: periods, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { color: '#a1a1aa', boxWidth: 12, padding: 16, font: {size: 11} } },
+        tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(1) + '%' } }
+      },
+      scales: {
+        x: { ticks: { color: '#a1a1aa', maxRotation: 45, font: {size: 10} }, grid: { color: '#1a1a24' } },
+        y: { stacked: true, max: 100, ticks: { color: '#a1a1aa', callback: v => v + '%' }, grid: { color: '#1a1a24' } }
+      },
+      elements: { point: { radius: 0 }, line: { tension: 0.3 } }
+    }
+  });
+} catch(e) { console.error('stacked chart', e); }
+
+// ─── VOLUME CHART ────────────────────────────────────
+try {
+  const periods = [...new Set(quarterlyData.map(d => d.yr + ' Q' + d.qtr))];
+  const cats = CATEGORIES.filter(c => c !== 'Pub/Marque');
+
+  const datasets = cats.map(cat => ({
+    label: cat,
+    data: periods.map(p => {
+      const match = quarterlyData.find(d => (d.yr + ' Q' + d.qtr) === p && d.category === cat);
+      return match ? match.videos : 0;
+    }),
+    backgroundColor: getColor(cat) + 'cc',
+    borderColor: getColor(cat),
+    borderWidth: 1,
+  }));
+
+  new Chart(document.getElementById('volumeChart'), {
+    type: 'bar',
+    data: { labels: periods, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { stacked: true, ticks: { color: '#a1a1aa', maxRotation: 45, font: {size: 10} }, grid: { color: '#1a1a24' } },
+        y: { stacked: true, ticks: { color: '#a1a1aa' }, grid: { color: '#1a1a24' } }
+      }
+    }
+  });
+} catch(e) { console.error('volume chart', e); }
+
+// ─── HEATMAP ─────────────────────────────────────────
+try {
+  const days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  const maxCount = Math.max(...hourlyData.map(d => d.count));
+  const container = document.getElementById('heatmapContainer');
+
+  let html = '<div class="heatmap-grid">';
+  // Header row
+  html += '<div></div>';
+  for (let h = 0; h < 24; h++) html += '<div class="heatmap-header">' + h + 'h</div>';
+
+  for (let d = 0; d < 7; d++) {
+    html += '<div class="heatmap-label">' + days[d] + '</div>';
+    for (let h = 0; h < 24; h++) {
+      const entry = hourlyData.find(x => x.day === d && x.hour === h);
+      const count = entry ? entry.count : 0;
+      const intensity = maxCount > 0 ? count / maxCount : 0;
+      const r = Math.round(99 + intensity * 0);
+      const g = Math.round(102 + intensity * 0);
+      const b = Math.round(241);
+      const alpha = 0.05 + intensity * 0.9;
+      html += '<div class="heatmap-cell" style="background:rgba(' + r + ',' + g + ',' + b + ',' + alpha.toFixed(2) + ')" title="' + days[d] + ' ' + h + 'h: ' + count + ' videos"></div>';
+    }
+  }
+  html += '</div>';
+  container.innerHTML = html;
+} catch(e) { console.error('heatmap', e); }
+
+// ─── TOP CHANNELS PER YEAR ───────────────────────────
+try {
+  const tabsEl = document.getElementById('yearTabs');
+  const panelsEl = document.getElementById('yearPanels');
+
+  years.forEach((yr, i) => {
+    // Tab
+    const tab = document.createElement('div');
+    tab.className = 'year-tab' + (i === years.length - 1 ? ' active' : '');
+    tab.textContent = yr;
+    tab.onclick = () => {
+      document.querySelectorAll('.year-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.year-panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-' + yr).classList.add('active');
+    };
+    tabsEl.appendChild(tab);
+
+    // Panel
+    const panel = document.createElement('div');
+    panel.id = 'panel-' + yr;
+    panel.className = 'year-panel card' + (i === years.length - 1 ? ' active' : '');
+
+    const yrChannels = topChannels.filter(c => c.yr === yr);
+    let tableHtml = '<table class="ch-table"><thead><tr><th>#</th><th>Chaine</th><th>Categorie</th><th>Videos</th><th>Corriger</th></tr></thead><tbody>';
+    yrChannels.forEach((ch, j) => {
+      tableHtml += '<tr>' +
+        '<td style="color:var(--text2)">' + (j+1) + '</td>' +
+        '<td style="font-weight:600">' + ch.channel_name + '</td>' +
+        '<td><span class="cat-badge" data-cat="' + ch.category + '">' + ch.category + '</span></td>' +
+        '<td>' + ch.videos + '</td>' +
+        '<td><select class="reclass-select" data-channel="' + ch.channel_name.replace(/"/g, '&quot;') + '" onchange="reclassify(this)">' +
+        '<option value="">—</option>';
+      ['Divertissement','Science','Tech','Gaming','Éducation','Musique','Actualités','Finance','Culture & Société','Sport','Lifestyle'].forEach(c => {
+        tableHtml += '<option value="' + c + '"' + (c === ch.category ? ' selected' : '') + '>' + c + '</option>';
+      });
+      tableHtml += '</select></td></tr>';
+    });
+    tableHtml += '</tbody></table>';
+
+    // Year summary chart (mini doughnut)
+    const yrData = yearlySummary.filter(d => d.yr === yr);
+    const totalYr = yrData.reduce((s, d) => s + d.videos, 0);
+
+    panel.innerHTML = '<div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap">' +
+      '<div style="flex:0 0 200px"><canvas id="donut-' + yr + '" height="200"></canvas><div style="text-align:center;margin-top:8px;font-size:13px;color:var(--text2)">' + totalYr + ' videos</div></div>' +
+      '<div style="flex:1;min-width:300px">' + tableHtml + '</div></div>';
+
+    panelsEl.appendChild(panel);
+
+    // Render mini doughnut after DOM insertion
+    setTimeout(() => {
+      const canvas = document.getElementById('donut-' + yr);
+      if (!canvas) return;
+      new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels: yrData.map(d => d.category),
+          datasets: [{
+            data: yrData.map(d => d.videos),
+            backgroundColor: yrData.map(d => getColor(d.category)),
+            borderWidth: 0,
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => ctx.label + ': ' + ctx.parsed + ' (' + (ctx.parsed / totalYr * 100).toFixed(1) + '%)'
+              }
+            }
+          },
+          cutout: '65%',
+        }
+      });
+    }, 50);
+  });
+} catch(e) { console.error('year panels', e); }
+
+// ─── COMPARISON DOUGHNUTS ────────────────────────────
+try {
+  const container = document.getElementById('doughnutContainer');
+  // Create pairs: first 2 years vs last 2 years
+  if (years.length >= 4) {
+    const pairs = [
+      { label: years[0] + '-' + years[1], yrs: [years[0], years[1]] },
+      { label: years[years.length-2] + '-' + years[years.length-1], yrs: [years[years.length-2], years[years.length-1]] },
+    ];
+
+    pairs.forEach((pair, i) => {
+      const data = {};
+      yearlySummary.filter(d => pair.yrs.includes(d.yr)).forEach(d => {
+        data[d.category] = (data[d.category] || 0) + d.videos;
+      });
+      const cats = Object.keys(data).sort((a,b) => data[b] - data[a]);
+      const total = Object.values(data).reduce((s,v) => s+v, 0);
+
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = '<h3>' + pair.label + '</h3><canvas id="compare-' + i + '" height="280"></canvas>' +
+        '<div style="margin-top:12px;font-size:13px;color:var(--text2);text-align:center">' + total + ' videos</div>';
+      container.appendChild(card);
+
+      setTimeout(() => {
+        new Chart(document.getElementById('compare-' + i), {
+          type: 'doughnut',
+          data: {
+            labels: cats,
+            datasets: [{
+              data: cats.map(c => data[c]),
+              backgroundColor: cats.map(c => getColor(c)),
+              borderWidth: 0,
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: { position: 'bottom', labels: { color: '#a1a1aa', boxWidth: 10, font: {size: 11}, padding: 10 } },
+              tooltip: { callbacks: { label: ctx => ctx.label + ': ' + (ctx.parsed / total * 100).toFixed(1) + '%' } }
+            },
+            cutout: '60%',
+          }
+        });
+      }, 100);
+    });
+  }
+} catch(e) { console.error('comparison', e); }
+
+// ─── COLOR BADGES ────────────────────────────────────
+document.querySelectorAll('.cat-badge').forEach(el => {
+  const cat = el.dataset.cat;
+  const color = getColor(cat);
+  el.style.background = color + '22';
+  el.style.color = color;
+});
+</script>
+</body>
+</html>

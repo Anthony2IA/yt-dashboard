@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTube Interest Dashboard</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --text: #e4e4e7;
+    --text2: #a1a1aa;
+    --accent: #6366f1;
+    --accent2: #818cf8;
+    --green: #10b981;
+    --red: #ef4444;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .container {
+    max-width: 720px;
+    width: 100%;
+    padding: 40px 24px;
+  }
+
+  /* Header */
+  .logo {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 60px;
+  }
+  .logo span { color: var(--accent); }
+
+  /* Hero */
+  h1 {
+    font-size: 48px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #fff 0%, #6366f1 50%, #ec4899 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .subtitle {
+    font-size: 18px;
+    color: var(--text2);
+    line-height: 1.6;
+    margin-bottom: 48px;
+  }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    padding: 48px 32px;
+    text-align: center;
+    transition: all 0.3s;
+    cursor: pointer;
+    position: relative;
+    background: var(--surface);
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(99, 102, 241, 0.05);
+  }
+  .upload-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .upload-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+  .upload-label {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .upload-hint {
+    font-size: 14px;
+    color: var(--text2);
+  }
+  .btn {
+    display: inline-block;
+    margin-top: 24px;
+    padding: 14px 32px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* Error */
+  .error {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: var(--red);
+    padding: 12px 20px;
+    border-radius: 10px;
+    margin-bottom: 24px;
+    font-size: 14px;
+  }
+
+  /* Guide */
+  .guide {
+    margin-top: 60px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+  }
+  .guide h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 24px;
+    color: #fff;
+  }
+  .step {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+    align-items: flex-start;
+  }
+  .step-num {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .step-content h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .step-content p {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+  .step-content a {
+    color: var(--accent2);
+    text-decoration: none;
+  }
+  .step-content a:hover { text-decoration: underline; }
+  .step-content code {
+    background: var(--surface2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    color: var(--green);
+  }
+
+  /* Has data banner */
+  .banner {
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 12px;
+    padding: 16px 24px;
+    margin-bottom: 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .banner-text { color: var(--green); font-size: 14px; font-weight: 500; }
+  .banner a {
+    color: var(--green);
+    font-weight: 600;
+    text-decoration: none;
+    padding: 8px 20px;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+  .banner a:hover { background: rgba(16, 185, 129, 0.1); }
+
+  /* Processing overlay */
+  .processing {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 10, 15, 0.95);
+    z-index: 100;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+  }
+  .processing.active { display: flex; }
+  .spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .processing-text {
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .processing-sub {
+    font-size: 14px;
+    color: var(--text2);
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 60px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text2);
+    padding-bottom: 40px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="logo">YouTube <span>Interest</span> Dashboard</div>
+
+  {% if has_data %}
+  <div class="banner">
+    <span class="banner-text">Un dashboard est deja genere</span>
+    <a href="/dashboard">Voir le dashboard &rarr;</a>
+  </div>
+  {% endif %}
+
+  <h1>Decouvre l'evolution de tes centres d'interet</h1>
+  <p class="subtitle">
+    Uploade ton historique YouTube (Google Takeout) et obtiens un dashboard
+    complet de tes habitudes de visionnage. Aucune API, tout reste en local.
+  </p>
+
+  {% if error %}
+  <div class="error">{{ error }}</div>
+  {% endif %}
+
+  <form id="uploadForm" action="/upload" method="POST" enctype="multipart/form-data">
+    <div class="upload-zone" id="dropZone">
+      <div class="upload-icon">📁</div>
+      <div class="upload-label">Depose ton watch-history.html ici</div>
+      <div class="upload-hint">ou clique pour selectionner le fichier</div>
+      <input type="file" name="file" id="fileInput" accept=".html,.htm">
+    </div>
+    <div style="text-align:center">
+      <button type="submit" class="btn" id="submitBtn" disabled>
+        Analyser mon historique
+      </button>
+    </div>
+    <div id="fileName" style="text-align:center;margin-top:12px;font-size:14px;color:var(--text2)"></div>
+  </form>
+
+  <!-- Guide Google Takeout -->
+  <div class="guide">
+    <h2>Comment recuperer tes donnees YouTube ?</h2>
+
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <h3>Ouvre Google Takeout</h3>
+        <p>Va sur <a href="https://takeout.google.com/" target="_blank">takeout.google.com</a></p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <h3>Desactive tout, active YouTube uniquement</h3>
+        <p>Clique sur <strong>"Tout deselectionner"</strong>, puis coche uniquement <strong>"YouTube et YouTube Music"</strong>. Clique sur le bouton pour choisir les donnees et ne coche que <strong>"Historique"</strong>.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <h3>Choisis le format HTML</h3>
+        <p>Dans les options de YouTube, verifie que le format est <strong>HTML</strong> (pas JSON). C'est le format par defaut.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-content">
+        <h3>Exporte et telecharge</h3>
+        <p>Clique sur <strong>"Etape suivante"</strong> puis <strong>"Creer une exportation"</strong>. Google prepare le fichier (quelques minutes). Tu recevras un mail avec le lien de telechargement.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">5</div>
+      <div class="step-content">
+        <h3>Trouve le bon fichier</h3>
+        <p>Dezippe l'archive et cherche :<br>
+        <code>Takeout/YouTube et YouTube Music/historique/watch-history.html</code></p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">6</div>
+      <div class="step-content">
+        <h3>Uploade-le ici !</h3>
+        <p>Glisse le fichier dans la zone ci-dessus et clique sur <strong>"Analyser"</strong>. Le traitement prend ~5 secondes pour 50,000 videos.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    100% local &middot; aucune donnee envoyee &middot; open source
+  </div>
+
+</div>
+
+<!-- Processing overlay -->
+<div class="processing" id="processing">
+  <div class="spinner"></div>
+  <div class="processing-text">Analyse en cours...</div>
+  <div class="processing-sub">Parsing, classification, generation du dashboard</div>
+</div>
+
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const submitBtn = document.getElementById('submitBtn');
+const fileName = document.getElementById('fileName');
+const form = document.getElementById('uploadForm');
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length) {
+    submitBtn.disabled = false;
+    fileName.textContent = fileInput.files[0].name + ' (' + (fileInput.files[0].size / 1024 / 1024).toFixed(1) + ' MB)';
+    dropZone.style.borderColor = 'var(--green)';
+  }
+});
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) {
+    fileInput.files = e.dataTransfer.files;
+    fileInput.dispatchEvent(new Event('change'));
+  }
+});
+
+form.addEventListener('submit', () => {
+  document.getElementById('processing').classList.add('active');
+});
+</script>
+</body>
+</html>
